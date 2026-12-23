@@ -5,6 +5,7 @@ obj/
 # Environment variables / secrets
 .env
 .env.*
+!.env.example
 
 # Editor / IDE settings
 .vscode/

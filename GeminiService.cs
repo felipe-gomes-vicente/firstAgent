@@ -9,6 +9,7 @@ namespace firstAgent;
 public class GeminiService
 {
     private readonly string _apiKey;
+    private readonly string _model;
     private readonly HttpClient _httpClient;
     
     // Aqui definimos a instrução de sistema exigida para o projeto
@@ -16,16 +17,16 @@ public class GeminiService
          Your feedback is technical, precise, didactic, and encouraging.
          ALWAYS respond in Brazilian Portuguese.";
 
-    public GeminiService(string apiKey)
+    public GeminiService(string apiKey, string model)
     {
         _apiKey = apiKey;
+        _model = model;
         _httpClient = new HttpClient();
     }
 
     public async Task<string> AnalisarCodigoAsync(string codigoCsharp)
     {
-        // Utilizando o modelo gemini-1.5-flash, ideal para tarefas rápidas de texto e código
-        string url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={_apiKey}";
+        string url = $"https://generativelanguage.googleapis.com/v1beta/models/{_model}:generateContent?key={_apiKey}";
         // Montando a estrutura JSON (Payload) exatamente como a API do Google exige
         var payload = new
         {

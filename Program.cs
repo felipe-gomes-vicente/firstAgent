@@ -6,12 +6,19 @@ using firstAgent;
 // 1. Carrega as variáveis de ambiente do arquivo .env
 Env.Load();
 
-// 2. Resgata a chave da API (Adicionado o '?' para resolver o warning CS8600)
+// 2. Resgata a chave da API e o modelo do Gemini
 string? apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+string? model = Environment.GetEnvironmentVariable("GEMINI_MODEL");
 
 if (string.IsNullOrEmpty(apiKey))
 {
-    Console.WriteLine("Erro: Chave da API do Gemini não encontrada. Verifique seu arquivo .env.");
+    Console.WriteLine("Erro: Chave da API do Gemini não encontrada. Verifique a variável GEMINI_API_KEY no seu arquivo .env.");
+    return;
+}
+
+if (string.IsNullOrWhiteSpace(model))
+{
+    Console.WriteLine("Erro: Modelo do Gemini não encontrado. Verifique a variável GEMINI_MODEL no seu arquivo .env.");
     return;
 }
 
@@ -38,8 +45,8 @@ try
     string codigoCsharp = await githubService.ObterCodigoRawAsync(githubUrl);
 
     // 5. Envia para análise da IA
-    Console.WriteLine("🧠 Analisando o código com o Gemini...");
-    var geminiService = new GeminiService(apiKey);
+    Console.WriteLine($"🧠 Analisando o código com o Gemini ({model})...");
+    var geminiService = new GeminiService(apiKey, model);
     string feedback = await geminiService.AnalisarCodigoAsync(codigoCsharp);
 
     // 6. Exibe o resultado final
