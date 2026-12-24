@@ -46,17 +46,19 @@ services.AddTransient(sp =>
     var httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
     return new GeminiService(httpClientFactory.CreateClient(nameof(GeminiService)), apiKey, model);
 });
+services.AddSingleton<DocxReportService>();
 
 using var serviceProvider = services.BuildServiceProvider();
 var githubService = serviceProvider.GetRequiredService<GithubService>();
 var geminiService = serviceProvider.GetRequiredService<GeminiService>();
+var docxReportService = serviceProvider.GetRequiredService<DocxReportService>();
 
-Console.WriteLine("🤖 Bem-vindo ao firstAgent - O seu instrutor de C# e .NET!");
+Console.WriteLine("🤖 Bem-vindo ao firstAgent - Agente de IA para revisão de código C# e .NET no GitHub!");
 
 // 4. Modo CLI (argumento direto): dotnet run -- <url>
 if (args.Length > 0)
 {
-    bool sucesso = await ExecutarAnaliseAsync(args[0], githubService, geminiService, model);
+    bool sucesso = await ExecutarAnaliseAsync(args[0], githubService, geminiService, docxReportService, model, perguntarParaSalvar: false);
     return sucesso ? 0 : 1;
 }
 
@@ -83,7 +85,7 @@ while (true)
         continue;
     }
 
-    await FluxoInserirUrlAsync(githubService, geminiService, model);
+    await FluxoInserirUrlAsync(githubService, geminiService, docxReportService, model);
 }
 
 return 0;
@@ -91,6 +93,7 @@ return 0;
 static async Task FluxoInserirUrlAsync(
     GithubService githubService,
     GeminiService geminiService,
+    DocxReportService docxReportService,
     string model)
 {
     while (true)
@@ -101,7 +104,7 @@ static async Task FluxoInserirUrlAsync(
         if (GithubService.TryValidateGithubFileUrl(githubUrl, out Uri? githubUri, out string? errorMessage) &&
             githubUri is not null)
         {
-            await ExecutarAnalisePorUriAsync(githubUri, githubService, geminiService, model);
+            await ExecutarAnalisePorUriAsync(githubUri, githubService, geminiService, docxReportService, model, perguntarParaSalvar: true);
             return;
         }
 
@@ -136,7 +139,9 @@ static async Task<bool> ExecutarAnaliseAsync(
     string? githubUrl,
     GithubService githubService,
     GeminiService geminiService,
-    string model)
+    DocxReportService docxReportService,
+    string model,
+    bool perguntarParaSalvar)
 {
     if (!GithubService.TryValidateGithubFileUrl(githubUrl, out Uri? githubUri, out string? errorMessage) ||
         githubUri is null)
@@ -147,14 +152,16 @@ static async Task<bool> ExecutarAnaliseAsync(
         return false;
     }
 
-    return await ExecutarAnalisePorUriAsync(githubUri, githubService, geminiService, model);
+    return await ExecutarAnalisePorUriAsync(githubUri, githubService, geminiService, docxReportService, model, perguntarParaSalvar);
 }
 
 static async Task<bool> ExecutarAnalisePorUriAsync(
     Uri githubUri,
     GithubService githubService,
     GeminiService geminiService,
-    string model)
+    DocxReportService docxReportService,
+    string model,
+    bool perguntarParaSalvar)
 {
     try
     {
@@ -164,9 +171,25 @@ static async Task<bool> ExecutarAnalisePorUriAsync(
         Console.WriteLine($"🧠 Analisando o código com o Gemini ({model})...");
         string feedback = await geminiService.AnalisarCodigoAsync(codigoCsharp);
 
-        Console.WriteLine("\n================ FEEDBACK DO INSTRUTOR ================\n");
+        Console.WriteLine("\n================ REVISÃO TÉCNICA DO AGENTE ================\n");
         Console.WriteLine(feedback);
         Console.WriteLine("\n=======================================================");
+
+        bool salvar = true;
+        if (perguntarParaSalvar)
+        {
+            Console.Write("\n💾 Deseja salvar esta revisão em um arquivo .docx na pasta Downloads? (S/n): ");
+            string? resposta = Console.ReadLine()?.Trim();
+            salvar = string.IsNullOrEmpty(resposta) ||
+                     string.Equals(resposta, "s", StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (salvar)
+        {
+            string docxPath = docxReportService.GerarRelatorio(githubUri, model, feedback);
+            Console.WriteLine($"✅ Relatório salvo em: {docxPath}");
+        }
+
         return true;
     }
     catch (Exception ex)
